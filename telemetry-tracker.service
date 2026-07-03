@@ -1,0 +1,38 @@
+[Unit]
+Description=Telemetry tracker client (GPS -> SQLite -> MQTT)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+# Dedicated unprivileged user; must be in the 'dialout' group for /dev/ttyUSB2.
+User=telemetry
+Group=telemetry
+SupplementaryGroups=dialout
+
+EnvironmentFile=/etc/telemetry-tracker/secrets.env
+Environment=TELEMETRY_CONFIG=/etc/telemetry-tracker/config.ini
+# Environment=TELEMETRY_LOGLEVEL=DEBUG
+
+ExecStart=/usr/bin/python3 /opt/telemetry-tracker/tracker_client.py
+WorkingDirectory=/opt/telemetry-tracker
+
+Restart=always
+RestartSec=5
+# SIGTERM triggers the clean shutdown path (offline status, loop_stop, DB close).
+KillSignal=SIGTERM
+TimeoutStopSec=15
+
+# Persistent SQLite queue lives here (survives reboots).
+StateDirectory=telemetry-tracker
+# -> /var/lib/telemetry-tracker  (matches queue.db_path)
+
+# Light hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/telemetry-tracker
+
+[Install]
+WantedBy=multi-user.target
